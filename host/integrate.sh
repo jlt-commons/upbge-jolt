@@ -162,6 +162,35 @@ grep -q 'const float kernel\[9\]' "$UPBGE/source/blender/draw/engines/eevee/shad
   sed -i '' 's/const float kernel\[9\]/const float gaussian_kernel[9]/; s/const float kernel_sum/const float gaussian_kernel_sum/; s/vis \* kernel\[ki++\]/vis * gaussian_kernel[ki++]/; s/vis_sum \/ kernel_sum/vis_sum \/ gaussian_kernel_sum/' \
   "$UPBGE/source/blender/draw/engines/eevee/shaders/eevee_shadow_tracing.bsl.hh"
 
+# --- trackpad: the game engine ignores GHOST trackpad events, so two-finger
+# scroll and pinch never reach a game. Forward them to the shim, which sums
+# them per frame for ujs_kx_trackpad. ------------------------------------------
+DEC="$UPBGE/source/gameengine/Device/DEV_EventConsumer.cpp"
+grep -q "upbge-jolt: trackpad" "$DEC" || python3 - "$DEC" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old_inc = '#include "DEV_EventConsumer.h"\n'
+new_inc = old_inc + '\n/* upbge-jolt: trackpad events, summed by the shim */\nextern "C" void uj_shim_trackpad(int subtype, int dx, int dy);\n'
+old_case = """    case GHOST_kEventWheel: {
+      HandleWheelEvent(eventData);
+      break;
+    }
+"""
+new_case = old_case + """
+    case GHOST_kEventTrackpad: {
+      const GHOST_TEventTrackpadData *pad = (const GHOST_TEventTrackpadData *)eventData;
+      uj_shim_trackpad(int(pad->subtype), pad->deltaX, pad->deltaY);
+      break;
+    }
+"""
+for old in (old_inc, old_case):
+    if src.count(old) != 1:
+        sys.exit("integrate.sh: trackpad hook point not found in " + path)
+src = src.replace(old_inc, new_inc, 1).replace(old_case, new_case, 1)
+open(path, "w").write(src)
+PY
+
 # --- game-side tick: drain the jolt op queue from the game loop -------------
 # uj_host_game_tick (not uj_host_tick) so the shim knows a game is running.
 KXE="$UPBGE/source/gameengine/Ketsji/KX_KetsjiEngine.cpp"

@@ -67,6 +67,8 @@
 #include "KX_Globals.h"
 #include "KX_Scene.h"
 #include "KX_Camera.h"
+#include "GHOST_Types.hh"
+#include <mutex>
 #include "KX_FontObject.h"
 #include "RAS_2DFilter.h"
 #include "RAS_2DFilterManager.h"
@@ -1270,6 +1272,33 @@ extern "C" bool ujs_kx_mouse(double *xy)
   const SCA_InputEvent &y = dev->GetInput(SCA_IInputDevice::MOUSEY);
   xy[0] = x.m_values.empty() ? 0.5 : canvas->GetMouseNormalizedX(x.m_values.back());
   xy[1] = y.m_values.empty() ? 0.5 : canvas->GetMouseNormalizedY(y.m_values.back());
+  return true;
+}
+
+/* Trackpad gestures, summed between reads: [pan-x pan-y magnify]. Fed by
+ * the DEV_EventConsumer hook that integrate.sh adds. */
+static std::mutex uj_trackpad_mutex;
+static double uj_trackpad_sum[3] = {0.0, 0.0, 0.0};
+
+extern "C" void uj_shim_trackpad(int subtype, int dx, int dy)
+{
+  std::lock_guard<std::mutex> lock(uj_trackpad_mutex);
+  if (subtype == GHOST_kTrackpadEventScroll) {
+    uj_trackpad_sum[0] += dx;
+    uj_trackpad_sum[1] += dy;
+  }
+  else if (subtype == GHOST_kTrackpadEventMagnify) {
+    uj_trackpad_sum[2] += dx;
+  }
+}
+
+extern "C" bool ujs_kx_trackpad(double *out)
+{
+  std::lock_guard<std::mutex> lock(uj_trackpad_mutex);
+  for (int i = 0; i < 3; i++) {
+    out[i] = uj_trackpad_sum[i];
+    uj_trackpad_sum[i] = 0.0;
+  }
   return true;
 }
 

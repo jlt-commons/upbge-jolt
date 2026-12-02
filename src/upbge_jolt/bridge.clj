@@ -884,6 +884,7 @@
 (ffi/defcfn ujs-kx-blender-object "ujs_kx_blender_object" [:pointer :pointer] :bool)
 (ffi/defcfn ujs-kx-input "ujs_kx_input" [:string :pointer] :bool)
 (ffi/defcfn ujs-kx-mouse "ujs_kx_mouse" [:pointer] :bool)
+(ffi/defcfn ujs-kx-trackpad "ujs_kx_trackpad" [:pointer] :bool)
 (ffi/defcfn ujs-kx-set-mouse "ujs_kx_set_mouse" [:double :double :pointer] :bool)
 (ffi/defcfn ujs-kx-show-mouse "ujs_kx_show_mouse" [:bool] :bool)
 (ffi/defcfn ujs-kx-pointer-lock "ujs_kx_pointer_lock" [:bool] :bool)
@@ -1065,6 +1066,15 @@
   (on-host
    (let [out (ffi/alloc 16)]
      (try (if (ujs-kx-mouse out) (read-doubles out 2) (host-error "mouse"))
+          (finally (ffi/free out))))))
+
+(defn kx-trackpad
+  "Trackpad gestures summed since the last call: [pan-x pan-y magnify] in
+  device pixels. Reading resets the sums."
+  []
+  (on-host
+   (let [out (ffi/alloc 24)]
+     (try (if (ujs-kx-trackpad out) (read-doubles out 3) (host-error "trackpad"))
           (finally (ffi/free out))))))
 
 (defn kx-set-mouse!

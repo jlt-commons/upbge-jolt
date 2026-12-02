@@ -305,6 +305,7 @@ bool ujs_kx_blender_object(const ujs_pointer *obj_in, ujs_pointer *out);
  * bit 1 = active, 2 = just activated, 4 = just released */
 bool ujs_kx_input(const char *name, int32_t *status);
 bool ujs_kx_mouse(double *xy);            /* normalized 0..1 */
+bool ujs_kx_trackpad(double *out);       /* [pan-x pan-y magnify] since last read */
 /* normalized; *applied says whether the warp took effect (it is ignored
  * while the game window is not the active window) */
 bool ujs_kx_set_mouse(double x, double y, bool *applied);
