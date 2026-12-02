@@ -613,6 +613,32 @@ if src.count(old) != 1:
 open(path, "w").write(src.replace(old, new, 1))
 PY
 
+# --- retina, part two: Blender's window manager asks GHOST for native
+# pixels (Retina-size Metal drawables); the standalone player never does,
+# so its drawable stays at point size. Ask for them after creating the
+# system. -------------------------------------------------------------------
+GHOSTP="$UPBGE/source/gameengine/GamePlayer/GPG_ghost.cpp"
+grep -q "upbge-jolt: native pixels" "$GHOSTP" || python3 - "$GHOSTP" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = "      system = GHOST_ISystem::getSystem();\n"
+new = old + "      system->useNativePixel(); /* upbge-jolt: native pixels */\n"
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player system creation not found in " + path)
+src = src.replace(old, new, 1)
+# -w stays in points (window size on screen), as before native pixels: the
+# window would otherwise open at half size on a Retina screen
+old = ("  window->setClientSize(windowWidth / pixelsize, windowHeight / pixelsize);\n"
+       "  window->setCursorVisibility(false);\n")
+new = ("  (void)pixelsize; /* upbge-jolt: -w is in points */\n"
+       "  window->setClientSize(windowWidth, windowHeight);\n"
+       "  window->setCursorVisibility(false);\n")
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player window sizing not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
 # --- configure + build ------------------------------------------------------
 # UPBGE_JOLT_TARGET picks what to build: install (default: blender and the
 # player, installed into build_darwin/bin), or a single target such as
