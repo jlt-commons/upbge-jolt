@@ -19,6 +19,12 @@ jolt test            # headless tests against a mock host
 takes about a minute. `UPBGE_JOLT_TARGET=blenderplayer host/integrate.sh`
 builds only the player, which leaves a running Blender alone.
 
+Every script and task honours `UPBGE_JOLT_UPBGE`, the path of the UPBGE
+tree (default `native/upbge`). A game that depends on upbge-jolt as a git
+dependency sets it to a tree inside its own project, then runs the
+dependency's `host/integrate.sh` and `host/run.sh` from the checkout that
+`jolt path` lists, so nothing is built inside the gitlibs cache.
+
 Jolt code in `src/` needs only `jolt lib`, and while developing you can skip
 even that. Evaluating `(load-file "src/upbge_jolt/bge.clj")` over nREPL
 reloads a namespace in the running engine.

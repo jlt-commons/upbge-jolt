@@ -8,6 +8,8 @@
 # The port is written to .nrepl-port in the project root (override with
 # UPBGE_JOLT_PORT_FILE) and removed on exit. UPBGE_JOLT_VIEW picks the editor
 # viewport shading: RENDERED (default), MATERIAL, SOLID, or KEEP.
+# UPBGE_JOLT_UPBGE overrides where the built UPBGE tree is (default
+# native/upbge in this checkout).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MODE="${1:-editor}"
@@ -15,9 +17,10 @@ case "$MODE" in
   editor|play|headless) shift || true ;;
   *) MODE=editor ;;
 esac
+UPBGE="${UPBGE_JOLT_UPBGE:-$ROOT/native/upbge}"
 case "$(uname -s)" in
-  Darwin) BLENDER="$ROOT/native/upbge/build_darwin/bin/Blender.app/Contents/MacOS/Blender"; LIB=native/libjolt_upbge.dylib ;;
-  *)      BLENDER="$ROOT/native/upbge/build_linux/bin/blender"; LIB=native/libjolt_upbge.so ;;
+  Darwin) BLENDER="$UPBGE/build_darwin/bin/Blender.app/Contents/MacOS/Blender"; LIB=native/libjolt_upbge.dylib ;;
+  *)      BLENDER="$UPBGE/build_linux/bin/blender"; LIB=native/libjolt_upbge.so ;;
 esac
 export UPBGE_JOLT="$MODE"
 export UPBGE_JOLT_LIB="${UPBGE_JOLT_LIB:-$ROOT/$LIB}"

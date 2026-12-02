@@ -51,8 +51,9 @@
                                     "aarch64" "arm64"
                                     ("x86_64" "amd64") "x64"
                                     (System/getProperty "os.arch")))
-                   (def upbge-src "native/upbge")
-                   (def upbge-build (str "native/build_" upbge-os-case))
+                   ;; UPBGE_JOLT_UPBGE moves the UPBGE tree (see host/integrate.sh)
+                   (def upbge-src (or (System/getenv "UPBGE_JOLT_UPBGE") "native/upbge"))
+                   (def upbge-build (str upbge-src "/build_" upbge-os-case))
                    (def blender-bin (str upbge-build "/bin/"
                                          (if mac? "Blender.app/Contents/MacOS/Blender"
                                              "blender")))
