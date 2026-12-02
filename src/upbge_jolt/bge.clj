@@ -160,6 +160,13 @@
   [cam]
   (b/kx-set-camera! cam))
 
+(defn ortho!
+  "Set the orthographic scale of camera `cam` while the game runs, e.g.
+  for smooth zoom. (Changing the Blender camera's ortho_scale does nothing
+  in a running game.)"
+  [cam scale]
+  (b/kx-camera-ortho! cam scale))
+
 (defn visible!
   ([obj v?] (b/kx-set-visible! obj v? false))
   ([obj v? recursive?] (b/kx-set-visible! obj v? recursive?)))

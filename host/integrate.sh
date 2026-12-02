@@ -585,6 +585,60 @@ src = src.replace('#include "LA_PlayerLauncher.h"', '#include "LA_PlayerLauncher
 open(path, "w").write(src)
 PY
 
+# --- retina: GPG_Canvas reads the window's native pixel size once, when the
+# player creates it; on macOS the Metal layer still reports 1x then, so the
+# game renders at point resolution and is stretched (blurred) on a Retina
+# screen. Re-read it at the start of every frame. ----------------------------
+CANVAS="$UPBGE/source/gameengine/GamePlayer/GPG_Canvas.cpp"
+grep -q "upbge-jolt: native pixels" "$CANVAS" || python3 - "$CANVAS" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = "void GPG_Canvas::BeginFrame()\n{\n}\n"
+new = """void GPG_Canvas::BeginFrame()
+{
+  /* upbge-jolt: native pixels, which can change after creation (Retina) */
+  if (m_window) {
+    const float pixelsize = m_window->getNativePixelSize();
+    if (pixelsize != m_nativePixelSize) {
+      m_nativePixelSize = pixelsize;
+      m_viewportArea = RAS_Rect(m_windowArea.GetWidth() * pixelsize,
+                                m_windowArea.GetHeight() * pixelsize);
+    }
+  }
+}
+"""
+if src.count(old) != 1:
+    sys.exit("integrate.sh: GPG_Canvas::BeginFrame not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
+# --- retina, part two: Blender's window manager asks GHOST for native
+# pixels (Retina-size Metal drawables); the standalone player never does,
+# so its drawable stays at point size. Ask for them after creating the
+# system. -------------------------------------------------------------------
+GHOSTP="$UPBGE/source/gameengine/GamePlayer/GPG_ghost.cpp"
+grep -q "upbge-jolt: native pixels" "$GHOSTP" || python3 - "$GHOSTP" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = "      system = GHOST_ISystem::getSystem();\n"
+new = old + "      system->useNativePixel(); /* upbge-jolt: native pixels */\n"
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player system creation not found in " + path)
+src = src.replace(old, new, 1)
+# -w stays in points (window size on screen), as before native pixels: the
+# window would otherwise open at half size on a Retina screen
+old = ("  window->setClientSize(windowWidth / pixelsize, windowHeight / pixelsize);\n"
+       "  window->setCursorVisibility(false);\n")
+new = ("  (void)pixelsize; /* upbge-jolt: -w is in points */\n"
+       "  window->setClientSize(windowWidth, windowHeight);\n"
+       "  window->setCursorVisibility(false);\n")
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player window sizing not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
 # --- configure + build ------------------------------------------------------
 # UPBGE_JOLT_TARGET picks what to build: install (default: blender and the
 # player, installed into build_darwin/bin), or a single target such as

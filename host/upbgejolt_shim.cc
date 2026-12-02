@@ -1167,6 +1167,31 @@ extern "C" bool ujs_kx_remove(const ujs_pointer *obj_in)
   return true;
 }
 
+/* The ortho scale of a running camera. Setting the Blender camera's
+ * ortho_scale has no effect in a running game; the KX camera keeps its own
+ * copy, read when the projection is rebuilt. */
+extern "C" bool ujs_kx_camera_ortho(const ujs_pointer *cam_in, double scale)
+{
+  if (!(scale > 0.0)) {
+    set_err("ortho scale must be positive");
+    return false;
+  }
+  ujs_pointer cam = *cam_in;
+  KX_GameObject *o = kx_obj(cam);
+  if (o == nullptr) return false;
+  EXP_ListValue<KX_Camera> *cams = kx_scene()->GetCameraList();
+  for (int i = 0; i < cams->GetCount(); i++) {
+    KX_Camera *c = cams->GetValue(i);
+    if (static_cast<KX_GameObject *>(c) == o) {
+      c->GetCameraData()->m_scale = float(scale);
+      c->InvalidateProjectionMatrix();
+      return true;
+    }
+  }
+  set_err("%s is not a camera", o->GetName().c_str());
+  return false;
+}
+
 extern "C" bool ujs_kx_set_camera(const ujs_pointer *cam_in)
 {
   ujs_pointer cam = *cam_in;
