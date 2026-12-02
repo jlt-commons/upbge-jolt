@@ -192,6 +192,16 @@
   []
   (b/kx-mouse))
 
+(defn trackpad
+  "Touchpad gestures since the last call: `{:pan [dx dy] :magnify m}`.
+  `:pan` is the two-finger scroll in device pixels, already in the
+  direction the system's scroll preference gives; `:magnify` is the pinch
+  amount (positive spreads the fingers). A touchpad sends these instead of
+  wheel events. Reading resets the sums, so call it once per frame."
+  []
+  (let [[x y m] (b/kx-trackpad)]
+    {:pan [x y] :magnify m}))
+
 (defn mouse!
   "Warp the mouse to normalized [x y]. Returns whether the warp took effect:
   the host ignores it when the game window is not the active window. The

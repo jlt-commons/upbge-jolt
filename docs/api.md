@@ -486,6 +486,13 @@ Input state for a bge event name ("WKEY", :LEFTSHIFTKEY, "LEFTMOUSE"):
 
 Mouse position, normalized [x y] in 0..1.
 
+### `kx-trackpad`
+
+`(kx-trackpad)`
+
+Trackpad gestures summed since the last call: [pan-x pan-y magnify] in
+device pixels. Reading resets the sums.
+
 ### `kx-set-mouse!`
 
 `(kx-set-mouse! x y)`
@@ -960,6 +967,16 @@ Whether input `k` went up this frame.
 `(mouse)`
 
 Normalized mouse position [x y] (0..1, origin top-left).
+
+### `trackpad`
+
+`(trackpad)`
+
+Touchpad gestures since the last call: `{:pan [dx dy] :magnify m}`.
+`:pan` is the two-finger scroll in device pixels, already in the
+direction the system's scroll preference gives; `:magnify` is the pinch
+amount (positive spreads the fingers). A touchpad sends these instead of
+wheel events. Reading resets the sums, so call it once per frame.
 
 ### `mouse!`
 
