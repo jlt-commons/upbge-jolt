@@ -585,6 +585,34 @@ src = src.replace('#include "LA_PlayerLauncher.h"', '#include "LA_PlayerLauncher
 open(path, "w").write(src)
 PY
 
+# --- retina: GPG_Canvas reads the window's native pixel size once, when the
+# player creates it; on macOS the Metal layer still reports 1x then, so the
+# game renders at point resolution and is stretched (blurred) on a Retina
+# screen. Re-read it at the start of every frame. ----------------------------
+CANVAS="$UPBGE/source/gameengine/GamePlayer/GPG_Canvas.cpp"
+grep -q "upbge-jolt: native pixels" "$CANVAS" || python3 - "$CANVAS" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = "void GPG_Canvas::BeginFrame()\n{\n}\n"
+new = """void GPG_Canvas::BeginFrame()
+{
+  /* upbge-jolt: native pixels, which can change after creation (Retina) */
+  if (m_window) {
+    const float pixelsize = m_window->getNativePixelSize();
+    if (pixelsize != m_nativePixelSize) {
+      m_nativePixelSize = pixelsize;
+      m_viewportArea = RAS_Rect(m_windowArea.GetWidth() * pixelsize,
+                                m_windowArea.GetHeight() * pixelsize);
+    }
+  }
+}
+"""
+if src.count(old) != 1:
+    sys.exit("integrate.sh: GPG_Canvas::BeginFrame not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
 # --- configure + build ------------------------------------------------------
 # UPBGE_JOLT_TARGET picks what to build: install (default: blender and the
 # player, installed into build_darwin/bin), or a single target such as

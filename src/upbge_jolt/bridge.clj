@@ -880,6 +880,7 @@
 (ffi/defcfn ujs-kx-spawn "ujs_kx_spawn" [:string :pointer :double :pointer] :bool)
 (ffi/defcfn ujs-kx-remove "ujs_kx_remove" [:pointer] :bool)
 (ffi/defcfn ujs-kx-set-camera "ujs_kx_set_camera" [:pointer] :bool)
+(ffi/defcfn ujs-kx-camera-ortho "ujs_kx_camera_ortho" [:pointer :double] :bool)
 (ffi/defcfn ujs-kx-set-visible "ujs_kx_set_visible" [:pointer :bool :bool] :bool)
 (ffi/defcfn ujs-kx-blender-object "ujs_kx_blender_object" [:pointer :pointer] :bool)
 (ffi/defcfn ujs-kx-input "ujs_kx_input" [:string :pointer] :bool)
@@ -1031,6 +1032,9 @@
 
 (defn kx-set-camera! [cam]
   (on-host (with-ptr buf cam (or (ujs-kx-set-camera buf) (host-error "camera")))))
+
+(defn kx-camera-ortho! [cam scale]
+  (on-host (with-ptr buf cam (or (ujs-kx-camera-ortho buf (double scale)) (host-error "camera ortho")))))
 
 (defn kx-set-visible! [obj visible? recursive?]
   (on-host (with-ptr buf obj (or (ujs-kx-set-visible buf (boolean visible?) (boolean recursive?)) (host-error "visible")))))

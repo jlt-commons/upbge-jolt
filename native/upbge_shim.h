@@ -296,6 +296,7 @@ bool ujs_kx_set_parent(const ujs_pointer *obj_in, const ujs_pointer *parent_in);
 bool ujs_kx_spawn(const char *name, const ujs_pointer *at_in, double lifespan, ujs_pointer *out);
 bool ujs_kx_remove(const ujs_pointer *obj_in);
 bool ujs_kx_set_camera(const ujs_pointer *cam_in);
+bool ujs_kx_camera_ortho(const ujs_pointer *cam_in, double scale); /* runtime ortho scale */
 bool ujs_kx_set_visible(const ujs_pointer *obj_in, bool visible, bool recursive);
 /* the Blender Object an engine object was converted from, as an RNA pointer:
  * lights, materials and other datablocks are then reachable through the RNA
