@@ -13,10 +13,12 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-UPBGE="$ROOT/native/upbge"
+# UPBGE_JOLT_UPBGE points at the UPBGE tree when it lives outside this
+# checkout (a project that depends on upbge-jolt keeps its own).
+UPBGE="${UPBGE_JOLT_UPBGE:-$ROOT/native/upbge}"
 SRC="$UPBGE/source/blender/upbge_jolt"
 
-[ -d "$UPBGE/source" ] || { echo "native/upbge not cloned; run jolt upbge-deps first" >&2; exit 1; }
+[ -d "$UPBGE/source" ] || { echo "$UPBGE not cloned; run jolt upbge-deps first" >&2; exit 1; }
 
 # --- module files -----------------------------------------------------------
 mkdir -p "$SRC"
