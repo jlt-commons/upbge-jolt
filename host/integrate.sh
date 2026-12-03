@@ -572,6 +572,34 @@ endif()
 open(path, "w").write(src)
 PY
 
+# --- the player installs its color management config under WITH_OPENCOLORIO,
+# an option blender no longer has, so the config never lands in the player's
+# bundle: OpenColorIO falls back to a built-in config with no AgX view and the
+# game's colours come out wrong. Install it unconditionally, as blender does. -
+grep -q "upbge-jolt: color management" "$BPC" || python3 - "$BPC" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = """  # color management
+  if(WITH_OPENCOLORIO)
+    install(
+      DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/colormanagement
+      DESTINATION ${PLAYER_TARGETDIR_VER}/datafiles
+    )
+  endif()
+"""
+new = """  # upbge-jolt: color management, unconditional like in blender. The
+  # WITH_OPENCOLORIO option this was guarded on is gone.
+  install(
+    DIRECTORY ${CMAKE_SOURCE_DIR}/release/datafiles/colormanagement
+    DESTINATION ${PLAYER_TARGETDIR_VER}/datafiles
+  )
+"""
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player color management install not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
 GPG="$UPBGE/source/gameengine/GamePlayer/GPG_ghost.cpp"
 grep -q "uj_host_init_player" "$GPG" || python3 - "$GPG" <<'PY'
 import sys
