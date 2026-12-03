@@ -639,6 +639,39 @@ if src.count(old) != 1:
 open(path, "w").write(src.replace(old, new, 1))
 PY
 
+# --- the player lays its window out in WM_check before it initializes the
+# interface, and laying out an area reads the interface style. The style comes
+# from the user preferences, and a machine that has never run Blender has none:
+# the built-in defaults carry no style, so a released game segfaults on startup
+# on a null pointer. Create the style before the layout. ---------------------
+grep -q "upbge-jolt: UI style" "$GHOSTP" || python3 - "$GHOSTP" <<'PY'
+import sys
+path = sys.argv[1]
+src = open(path).read()
+old = "            WM_check(C);\n"
+new = """            /* upbge-jolt: UI style. The layout below reads the interface style,
+             * which only comes into being when the interface is initialized
+             * further down; with no preferences to load it from there is none. */
+            const bool uj_style_missing = (U.uistyles.first() == nullptr);
+            if (uj_style_missing) {
+              blender::ui::init_userdef();
+            }
+""" + old
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player WM_check not found in " + path)
+src = src.replace(old, new, 1)
+# the interface init further down loads the fonts again, which the early call
+# has already done (and loading the mono font twice trips an assert)
+old = "              blender::ui::reinit_font();\n"
+new = """              if (!uj_style_missing) { /* upbge-jolt: UI style, done above */
+                blender::ui::reinit_font();
+              }
+"""
+if src.count(old) != 1:
+    sys.exit("integrate.sh: player font init not found in " + path)
+open(path, "w").write(src.replace(old, new, 1))
+PY
+
 # --- configure + build ------------------------------------------------------
 # UPBGE_JOLT_TARGET picks what to build: install (default: blender and the
 # player, installed into build_darwin/bin), or a single target such as
