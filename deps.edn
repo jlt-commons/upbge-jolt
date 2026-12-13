@@ -11,7 +11,7 @@
  :paths ["src"]
 
   :deps {jolt-lang/nrepl {:git/url "https://github.com/jolt-lang/nrepl"
-                          :git/tag "v0.4.1" :git/sha "51c2572"}
+                          :git/tag "v0.4.6" :git/sha "29c92b7"}
          ;; ebb (missionary on jolt) is the concurrency foundation: the
          ;; bridge marshals RNA work onto the host tick thread through a
          ;; dataflow variable, and the engine layer (sensors/input/frame
