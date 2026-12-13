@@ -16,8 +16,10 @@
          ;; bridge marshals RNA work onto the host tick thread through a
          ;; dataflow variable, and the engine layer (sensors/input/frame
          ;; events) rides ebb's flows. See src/upbge_jolt/core.clj.
+         ;; pin must stay at or above 99c054b: 0.8.33+ refuses the older
+         ;; Publisher, which declares an interface jolt never had
          jlt-commons/ebb {:git/url "https://github.com/jlt-commons/ebb"
-                          :git/sha "db4d72d12af7c961d40c70be924e03cfe2d6c959"}}
+                          :git/sha "99c054bc6c7d093680820f4cc1c29f26388e00b6"}}
 
  ;; No :jolt/native: the bridge's ujs_* symbols resolve from the host
  ;; process (the real shim is compiled into the UPBGE binary). A declared

@@ -78,3 +78,23 @@
       (is (thrown-with-msg? Exception #"while a game is running"
             (bpy/viewport! {:shading "RENDERED"})))
       (finally (set-kx-running! false)))))
+
+(deftest scene-structure-refused-during-a-game
+  (testing "a game's objects are fixed when it starts: adding or removing one
+            leaves the renderer pointing at an object it no longer owns"
+    (let [cube (bpy/object "Cube")]
+      (set-kx-running! true)
+      (try
+        (is (thrown-with-msg? Exception #"while a game is running"
+              (bpy/add! "Mid" [[0 0 0] [1 0 0] [1 1 0]] [[0 1 2]])))
+        (is (thrown-with-msg? Exception #"while a game is running"
+              (bpy/add-object! "Mid" nil)))
+        (is (thrown-with-msg? Exception #"while a game is running"
+              (bpy/link! cube)))
+        (is (thrown-with-msg? Exception #"while a game is running"
+              (bpy/unlink! cube)))
+        (is (thrown-with-msg? Exception #"while a game is running"
+              (bpy/delete! cube)))
+        (finally (set-kx-running! false)))
+      (testing "and allowed again once the game ends"
+        (is (some? (bpy/add! "Mid" [[0 0 0] [1 0 0] [1 1 0]] [[0 1 2]])))))))

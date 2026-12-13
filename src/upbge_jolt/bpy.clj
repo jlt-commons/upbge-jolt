@@ -61,6 +61,18 @@
   (let [cur (pos obj)]
     (put! obj :location (mapv + cur dxyz))))
 
+(defn- structure!
+  "Refuse a scene-structure edit while a game is running. The renderer builds
+  its transform table from the .blend's objects when the game starts; an object
+  added or removed after that leaves the depsgraph holding a KX object it no
+  longer owns, and the next transform update segfaults the host rather than
+  returning an error."
+  [what]
+  (when (b/kx-running?)
+    (throw (ex-info (str "can't " what " while a game is running: the scene's objects are fixed when it starts; "
+                         "build the scene in the editor and (game/stop!) first")
+                    {:what what}))))
+
 (defn add-mesh!
   "Create a mesh named `name` from vertex positions (a seq of [x y z]
   triples) and faces (a seq of vertex-index seqs); returns the mesh."
@@ -73,17 +85,20 @@
   "Create an object named `name` carrying `data` (a mesh pointer, or nil);
   returns the object."
   [name data]
+  (structure! "create an object")
   (b/object-new name data))
 
 (defn link!
   "Link `obj` into the scene's objects collection; returns it."
   [obj]
+  (structure! "link an object into the scene")
   (b/coll-add! (scene) "objects" obj)
   obj)
 
 (defn unlink!
   "Unlink `obj` from the scene's objects collection; returns it."
   [obj]
+  (structure! "unlink an object from the scene")
   (b/coll-remove! (scene) "objects" obj)
   obj)
 
@@ -91,6 +106,7 @@
   "Create a mesh object and link it into the scene in one step. Returns the
   object."
   [name verts faces]
+  (structure! "add an object to the scene")
   (link! (add-object! name (add-mesh! (str name "-mesh") verts faces))))
 
 (defn ops
@@ -125,6 +141,7 @@
 (defn delete!
   "Remove `obj` from the file entirely (bpy.data.objects.remove)."
   [obj]
+  (structure! "delete an object")
   (b/call (b/get (data) "objects") "remove" {:object obj :do_unlink true}))
 
 (defn viewport!
