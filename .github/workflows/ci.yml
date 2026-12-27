@@ -1,9 +1,18 @@
-name: tests
+name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+    inputs:
+      jolt-version:
+        description: "jolt version to install (blank = v0.8.37; 'nightly' for main)"
+        required: false
+        default: ""
+
+env:
+  JOLT_VERSION: ${{ inputs.jolt-version || 'v0.8.37' }}
 
 jobs:
   test:
@@ -14,10 +23,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
-    env:
-      JOLT_VERSION: 0.8.25
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - name: Install jolt
         # Through the API with the job token: the public release-download
@@ -25,13 +33,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
+          case "$JOLT_VERSION" in
+            v*) ver="$JOLT_VERSION" ;;
+            *) ver="v$JOLT_VERSION" ;;
+          esac
           case "$RUNNER_OS" in
             Linux) target=x86_64-linux ;;
             macOS) target=aarch64-macos ;;
           esac
-          asset="jolt-v${JOLT_VERSION}-${target}.tar.gz"
+          asset="jolt-${ver}-${target}.tar.gz"
           for attempt in 1 2 3; do
-            gh release download "v${JOLT_VERSION}" -R jolt-lang/jolt \
+            gh release download "$ver" -R jolt-lang/jolt \
               -p "$asset" -p "$asset.sha256" -D "$RUNNER_TEMP/jolt" --clobber && break
             [ "$attempt" = 3 ] && exit 1
             sleep $((attempt * 15))
@@ -40,10 +53,11 @@ jobs:
           shasum -a 256 -c "$asset.sha256"
           tar -xzf "$asset"
           mkdir -p "$HOME/.local/bin"
-          install -m 755 "jolt-v${JOLT_VERSION}-${target}/jolt" "$HOME/.local/bin/jolt"
+          install -m 755 "jolt-${ver}-${target}/jolt" "$HOME/.local/bin/jolt"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - run: jolt --version
+      - name: Version
+        run: jolt --version
 
       - name: Tests
         run: jolt test
